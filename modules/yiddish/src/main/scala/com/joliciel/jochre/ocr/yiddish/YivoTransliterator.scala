@@ -491,6 +491,9 @@ object YivoTransliterator {
   private class CLI(arguments: Seq[String]) extends ScallopConf(arguments) {
     val input: ScallopOption[String] = opt[String](required = true)
     val output: ScallopOption[String] = opt[String](required = true)
+    val transliterate: ScallopOption[Boolean] = opt[Boolean]()
+    val skipComments: ScallopOption[Boolean] = opt[Boolean]()
+    val column: ScallopOption[Int] = opt[Int](default = Some(-1))
 
     verify()
   }
@@ -506,16 +509,55 @@ object YivoTransliterator {
     val withDelimiter = "(?U)((?<=%1$s)|(?=%1$s))"
     val whiteSpaceAndPunct = String.format(withDelimiter, raw"(\s+)|(\p{Punct})")
 
+    val column = cli.column()
+
     val lines = Source.fromFile(inputPath.toFile).getLines()
-    val transliterated = lines.map { line =>
-      val words = line.split(whiteSpaceAndPunct)
-      val transliterated = words.map(transliterate(_))
-      transliterated.mkString
+
+    val converted = lines.map { line =>
+      if (cli.skipComments() && line.startsWith("#")) {
+        // do nothing
+        line
+      } else {
+        val text = if (column >= 0) {
+          val parts = line.split("\t")
+          if (parts.length > column) {
+            parts(column)
+          } else {
+            line
+          }
+        } else {
+          line
+        }
+        val words = text.split(whiteSpaceAndPunct)
+
+        val converted = if (cli.transliterate()) {
+          val transliterated = words.map(transliterate(_))
+          transliterated.mkString
+        } else {
+          val detranliterated = words.map(detransliterate(_, loshnKoydesh = true))
+          detranliterated.mkString
+        }
+
+        if (column >= 0) {
+          val parts = line.split("\t")
+          parts.zipWithIndex
+            .map { case (part, i) =>
+              if (i == column) {
+                converted
+              } else {
+                part
+              }
+            }
+            .mkString("\t")
+        } else {
+          converted
+        }
+      }
     }
 
     Files.write(
       outputPath,
-      transliterated.mkString("\n").getBytes(StandardCharsets.UTF_8)
+      converted.mkString("\n").getBytes(StandardCharsets.UTF_8)
     )
   }
 }

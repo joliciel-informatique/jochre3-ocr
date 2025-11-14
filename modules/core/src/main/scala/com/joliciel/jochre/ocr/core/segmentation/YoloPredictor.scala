@@ -19,6 +19,7 @@ import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 import javax.imageio.ImageIO
 import scala.jdk.DurationConverters.JavaDurationOps
 import io.circe.Decoder
+import com.joliciel.jochre.ocr.core.segmentation.YoloPredictionType.Words
 
 trait YoloPredictorService {
   def getYoloPredictor: Task[YoloPredictor]
@@ -56,6 +57,7 @@ private[segmentation] class YoloPredictorImpl(
   private val config = ConfigFactory.load().getConfig("jochre.ocr.yolo")
   private val documentLayoutAnalysisUrl = config.getString("url")
   private val requestTimeout = config.getDuration("request-timeout").toScala
+  private val maxItemsForWords = config.getInt("max-items.words")
 
   def predict(
       predictionType: YoloPredictionType,
@@ -83,9 +85,15 @@ private[segmentation] class YoloPredictorImpl(
         val uri =
           uri"$documentLayoutAnalysisUrl/${predictionType.endpoint}?min-confidence=$myMinConfidence"
 
+        val uriWithMaxItems = predictionType match {
+          case Words =>
+            uri"$documentLayoutAnalysisUrl/${predictionType.endpoint}?min-confidence=$myMinConfidence&max-items=$maxItemsForWords"
+          case _ => uri
+        }
+
         val request = basicRequest
           .readTimeout(requestTimeout)
-          .post(uri)
+          .post(uriWithMaxItems)
           .multipartBody(
             multipart("imageFile", in).fileName(fileName)
           )

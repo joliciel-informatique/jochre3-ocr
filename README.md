@@ -39,13 +39,13 @@ Install [Docker Compose](https://docs.docker.com/compose/install/).
 
 In a directory of your choice, create the following two files.
 
-`docker-compose.yml` (replace `1.1.0` below with the latest tag):
+`docker-compose.yml` (replace `1.1.4` below with the [latest tag](https://gitlab.com/jochre/jochre3-ocr/-/tags)):
 
 ```yml
 version: "3.7"
 services:
   jochre3-ocr:
-    image: registry.gitlab.com/jochre/jochre3-ocr:1.1.0
+    image: registry.gitlab.com/jochre/jochre3-ocr:1.1.4
     command: -Dconfig.file=/opt/docker/etc/jochre.conf
     ports:
       - 3434:3434
@@ -53,7 +53,7 @@ services:
       - ./jochre.conf:/opt/docker/etc/jochre.conf
     environment:
       DOCUMENT_LAYOUT_ANALYSIS_URL: http://jochre3-dla:8444
-      JOCHRE3_OCR_VERSION: 1.1.0
+      JOCHRE3_OCR_VERSION: 1.1.4
       JOCHRE3_OCR_DIRECTORY: /opt/docker
     logging:
       driver: "json-file"
